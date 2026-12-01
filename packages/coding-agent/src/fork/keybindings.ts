@@ -5,4 +5,8 @@ export const FORK_KEYBINDINGS = {
 		defaultKeys: "f2",
 		description: "Focus or hide the workbench session sidebar",
 	},
+	"fork.workbench.toggle": {
+		defaultKeys: "ctrl+n",
+		description: "Toggle fullscreen and inline for the current session",
+	},
 } as const satisfies KeybindingDefinitions;

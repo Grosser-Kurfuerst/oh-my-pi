@@ -7,6 +7,7 @@ import { resetSettingsForTest, Settings } from "../src/config/settings";
 import { installWorkbench } from "../src/fork/workbench";
 import { cfgWorkbenchEnabled } from "../src/fork/workbench-settings";
 import { openStartupWorkbench, WorkbenchCache } from "../src/fork/workbench-startup";
+import { cfgTuiScreen } from "../src/modes/settings";
 import type { SessionInfo } from "../src/session/session-listing";
 import { SessionManager } from "../src/session/session-manager";
 import { initTheme } from "../src/ui/theme/service";
@@ -224,6 +225,80 @@ it("keeps a disabled prepaint and live frame on the upstream fullscreen renderer
 	attach();
 	await term.settle();
 	expectUpstreamFullscreen();
+});
+
+it("updates fullscreen chrome, input ownership and the next startup cache as the setting changes", async () => {
+	const { term, settings, attach, f2 } = await setup();
+	const cache = new WorkbenchCache(tmp.path());
+	const cached = new WorkbenchCache(tmp.path());
+	const hasSidebar = shows("fork-sidebar-project");
+	liveSessions();
+	term.frame.shell.transcript.append(() => jsx("rows", { lines: Array.from({ length: 20 }, (_, i) => `line ${i}`) }));
+	await term.start();
+	attach(cache);
+	await term.waitFor(rows => hasSidebar(rows) && cached.enabled() === true);
+	f2();
+	await term.waitFor(shows("/ 过滤"));
+
+	cfgWorkbenchEnabled.set(settings, false);
+	await term.waitFor(rows => !hasSidebar(rows) && cached.enabled() === false);
+	expect(term.engine.isMainScreen).toBe(false);
+	expect(term.screen().some(row => row.endsWith("┃"))).toBe(true);
+	term.press("ctrl+n");
+	f2();
+	term.type("draft");
+	expect(term.frame.composer.text()).toBe("draft");
+	expect(term.frame.screen.peek()).toBe("fullscreen");
+
+	cfgWorkbenchEnabled.set(settings, true);
+	await term.waitFor(rows => hasSidebar(rows) && cached.enabled() === true);
+	expect(term.frame.composer.text()).toBe("draft");
+	expect(shows("f2 选择")(term.screen())).toBe(true);
+});
+
+it("delivers the latest cached enablement after consecutive changes", async () => {
+	const cache = new WorkbenchCache(tmp.path());
+	await Promise.all([cache.rememberEnabled(true), cache.rememberEnabled(false), cache.rememberEnabled(true)]);
+	expect(new WorkbenchCache(tmp.path()).enabled()).toBe(true);
+	await Promise.all([cache.rememberEnabled(true), cache.rememberEnabled(false)]);
+	expect(new WorkbenchCache(tmp.path()).enabled()).toBe(false);
+});
+
+it("hot-switches the running frame without changing its startup preference, and gives overlays and search priority", async () => {
+	const { term, settings, attach, f2 } = await setup();
+	cfgTuiScreen.set(settings, "fullscreen");
+	liveSessions();
+	await term.start();
+	attach();
+	await term.waitFor(shows(other.title!));
+
+	const sheet = term.frame.shell.overlays.show(() =>
+		jsx("overlay", { modal: true, children: jsx("rows", { lines: ["modal"] }) }),
+	);
+	await term.waitFor(shows("modal"));
+	term.press("ctrl+n");
+	expect(term.frame.screen.peek()).toBe("fullscreen");
+	sheet.close();
+	await term.waitFor(rows => !shows("modal")(rows));
+	term.feed("\x1b/");
+	await term.waitFor(shows("Find:"));
+	term.press("ctrl+n");
+	expect(term.frame.screen.peek()).toBe("fullscreen");
+	term.press("escape");
+	await term.waitFor(rows => !shows("Find:")(rows));
+
+	f2();
+	await term.waitFor(shows("/ 过滤"));
+	term.press("ctrl+n");
+	await term.waitFor(() => term.engine.isMainScreen);
+	term.feed("\x1b[110;5:2u");
+	expect(term.frame.screen.peek()).toBe("inline");
+	expect(cfgTuiScreen.get(settings)).toBe("fullscreen");
+	term.type("draft");
+	term.press("ctrl+n");
+	await term.waitFor(shows("f2 选择"));
+	expect(term.engine.isMainScreen).toBe(false);
+	expect(term.frame.composer.text()).toBe("draft");
 });
 
 it("hands the keyboard back after search, an overlay or a main-column press", async () => {

@@ -1912,7 +1912,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		const motion = cfgMotionResolved.get(this.settings);
 		this.#frame.spinnerInterval.set(motion.spinnerInterval);
 		this.#frame.reduceMotion.set(!motion.effects);
-		this.#frame.screen.set(cfgTuiScreen.get(this.settings));
 		this.#frame.copyOnSelect.set(cfgTuiCopyOnSelect.get(this.settings));
 		this.#frame.wheelLines.set(cfgTuiWheelLines.get(this.settings));
 		this.#frame.scrollbar.set(cfgTuiScrollbar.get(this.settings));
@@ -2218,6 +2217,9 @@ export class InteractiveMode implements InteractiveModeContext {
 
 		await logger.time("InteractiveMode.init:todos", () => this.#loadTodoList());
 
+		// Fork: initial preference; subsequent unrelated settings leave the hot-switched screen in place.
+		// See docs/fork/README.md.
+		this.#frame.screen.set(cfgTuiScreen.get(this.settings));
 		this.#syncFrameSettings();
 		if (!this.#ownsStartedUi) {
 			await this.#startShell(options.clearInitialTerminalHistory === true);
@@ -3466,16 +3468,8 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.#syncFrameSettings();
 			resetDisplay = true;
 		}
-		if (
-			any(
-				"tui.screen",
-				"tui.copyOnSelect",
-				"tui.wheelLines",
-				"tui.scrollbar",
-				"tui.exitTranscript",
-				"tui.fullscreenMouse",
-			)
-		)
+		if (any("tui.screen")) this.#frame.screen.set(next["tui.screen"]); // Fork: docs/fork/README.md.
+		if (any("tui.copyOnSelect", "tui.wheelLines", "tui.scrollbar", "tui.exitTranscript", "tui.fullscreenMouse"))
 			this.#syncFrameSettings();
 		if (any("tui.titleState")) setTerminalTitleStateEnabled(cfgTuiTitleState.get(this.settings));
 		if (any("tui.titleSpinner")) setTerminalTitleSpinnerStyle(cfgTuiTitleSpinner.get(this.settings));

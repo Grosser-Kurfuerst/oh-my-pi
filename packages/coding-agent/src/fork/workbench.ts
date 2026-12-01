@@ -7,7 +7,13 @@ import { sessionDisplayName } from "../session/session-listing";
 import { SessionManager } from "../session/session-manager";
 import { cfgSessionWorktreeScope } from "../session/settings";
 import { cfgWorkbenchEnabled } from "./workbench-settings";
-import { createWorkbench, takeStartupWorkbench, type WorkbenchSession, workbenchCache } from "./workbench-startup";
+import {
+	createWorkbench,
+	takeStartupWorkbench,
+	type WorkbenchSession,
+	type WorkbenchView,
+	workbenchCache,
+} from "./workbench-startup";
 
 type WorkbenchMode = Pick<
 	InteractiveMode,
@@ -38,20 +44,12 @@ function rankSessions(rows: readonly WorkbenchSession[], query: string): readonl
 
 const REFRESH_MS = 30_000;
 
-/** Attach to an already running frame, whether the CLI prepainted it or started it during init. */
-export function installWorkbench(mode: WorkbenchMode, cache = workbenchCache()): () => void {
+function mountWorkbench(mode: WorkbenchMode, view: WorkbenchView): () => void {
 	const { frame } = mode;
 	const { shell } = frame;
 	const project = () => mode.sessionManager.getCwd();
-	const startup = takeStartupWorkbench(frame);
-	if (!cfgWorkbenchEnabled.get(mode.settings)) {
-		frame.fullscreenChrome.set(undefined);
-		return () => {};
-	}
-	const focusKey = () => getKeybindings().keysFor("fork.workbench.sidebar")[0] ?? "";
-	const view = startup ?? createWorkbench(frame, project(), cache, focusKey);
 	const { chrome, sidebar } = view;
-	chrome.focusKey = focusKey;
+	chrome.focusKey = () => getKeybindings().keysFor("fork.workbench.sidebar")[0] ?? "";
 	sidebar.rebind({
 		project,
 		projectName: () => path.basename(project()),
@@ -86,7 +84,17 @@ export function installWorkbench(mode: WorkbenchMode, cache = workbenchCache()):
 		return dispose;
 	});
 	const stopInput = shell.interceptInput(event => {
-		if (shell.native() || frame.screen.peek() !== "fullscreen" || shell.overlays.open()) return false;
+		if (shell.native() || shell.overlays.open()) return false;
+		const screen = frame.screen.peek();
+		if (
+			event.type === "key" &&
+			event.key.kind !== "release" &&
+			getKeybindings().matches(event.key, "fork.workbench.toggle")
+		) {
+			if (event.key.kind === "press") frame.screen.set(screen === "fullscreen" ? "inline" : "fullscreen");
+			return true;
+		}
+		if (screen !== "fullscreen") return false;
 		if (event.type === "paste" && chrome.sidebarFocused) {
 			sidebar.paste(event.paste.text);
 			return true;
@@ -115,5 +123,33 @@ export function installWorkbench(mode: WorkbenchMode, cache = workbenchCache()):
 		stopName();
 		chrome.hideSidebar();
 		frame.fullscreenChrome.set(undefined);
+	};
+}
+
+/** Attach to a running frame and follow its authoritative setting after prepaint. */
+export function installWorkbench(mode: WorkbenchMode, cache = workbenchCache()): () => void {
+	const { frame, settings } = mode;
+	let view = takeStartupWorkbench(frame);
+	const startupCache = view?.cache ?? cache;
+	let unmount: (() => void) | undefined;
+	const sync = (enabled: boolean) => {
+		if (enabled) {
+			view ??= createWorkbench(frame, mode.sessionManager.getCwd(), startupCache);
+			unmount ??= mountWorkbench(mode, view);
+		} else {
+			if (unmount) unmount();
+			else {
+				view?.chrome.hideSidebar();
+				frame.fullscreenChrome.set(undefined);
+			}
+			unmount = undefined;
+		}
+		return startupCache?.rememberEnabled(enabled);
+	};
+	void sync(cfgWorkbenchEnabled.get(settings));
+	const stopSetting = cfgWorkbenchEnabled.listen(settings, sync);
+	return () => {
+		stopSetting();
+		unmount?.();
 	};
 }

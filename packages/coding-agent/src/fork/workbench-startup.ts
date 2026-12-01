@@ -20,6 +20,7 @@ const CACHED_SESSIONS = 100;
 /** Small speculative cache read synchronously, before settings and the session listing load. */
 export class WorkbenchCache {
 	readonly #known = new Map<string, string>();
+	#settingsWrite = Promise.resolve();
 
 	constructor(readonly directory: string) {}
 
@@ -42,6 +43,13 @@ export class WorkbenchCache {
 	enabled(): boolean | undefined {
 		const value = this.#read(path.join(this.directory, "workbench.json"));
 		return isRecord(value) && typeof value.enabled === "boolean" ? value.enabled : undefined;
+	}
+
+	rememberEnabled(enabled: boolean): Promise<void> {
+		const file = path.join(this.directory, "workbench.json");
+		const text = JSON.stringify({ enabled });
+		this.#settingsWrite = this.#settingsWrite.then(() => this.#remember(file, text));
+		return this.#settingsWrite;
 	}
 
 	sessions(cwd: string): WorkbenchSession[] | undefined {
@@ -84,6 +92,10 @@ export class WorkbenchCache {
 				modified: modified.getTime(),
 			})),
 		});
+		await this.#remember(file, text);
+	}
+
+	async #remember(file: string, text: string): Promise<void> {
 		if (this.#known.get(file) === text) return;
 		try {
 			await fs.promises.mkdir(path.dirname(file), { recursive: true });
@@ -99,21 +111,20 @@ export function workbenchCache(): WorkbenchCache | undefined {
 	return isBunTestRuntime() ? undefined : new WorkbenchCache(path.dirname(getComposerCacheDbPath()));
 }
 
-interface StartupWorkbench {
+export interface WorkbenchView {
 	readonly chrome: WorkbenchChrome<WorkbenchSession>;
 	readonly sidebar: SessionSidebar<WorkbenchSession>;
 	readonly cache: WorkbenchCache | undefined;
 }
 
-const startup = new WeakMap<AppFrame, StartupWorkbench>();
+const startup = new WeakMap<AppFrame, WorkbenchView>();
 
 export function createWorkbench(
 	frame: AppFrame,
 	cwd: string,
 	cache?: WorkbenchCache,
-	focusKey?: () => string,
 	cached?: readonly WorkbenchSession[],
-): StartupWorkbench {
+): WorkbenchView {
 	const sidebar = new SessionSidebar<WorkbenchSession>(
 		{
 			project: () => cwd,
@@ -124,19 +135,19 @@ export function createWorkbench(
 		{ requestRender: () => frame.shell.host?.requestFrame(), blur: () => chrome.blurSidebar() },
 		cached,
 	);
-	const chrome = new WorkbenchChrome(sidebar, focusKey);
+	const chrome = new WorkbenchChrome(sidebar);
 	return { chrome, sidebar, cache };
 }
 
 /** Load cached display rows only. The live session owns actions and refresh once adopted. */
 export function openStartupWorkbench(frame: AppFrame, cwd: string, cache = workbenchCache()): void {
 	if (cache?.enabled() === false) return;
-	const view = createWorkbench(frame, cwd, cache, undefined, cache?.sessions(cwd));
+	const view = createWorkbench(frame, cwd, cache, cache?.sessions(cwd));
 	startup.set(frame, view);
 	frame.fullscreenChrome.set(view.chrome);
 }
 
-export function takeStartupWorkbench(frame: AppFrame): StartupWorkbench | undefined {
+export function takeStartupWorkbench(frame: AppFrame): WorkbenchView | undefined {
 	const view = startup.get(frame);
 	startup.delete(frame);
 	return view;

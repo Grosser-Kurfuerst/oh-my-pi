@@ -6,6 +6,7 @@
 import type { Keybinding } from "../../config/keybindings/app-keybindings";
 import { canonicalKeyId } from "../../config/keybindings/key-id";
 import type { KeybindingsManager } from "../../config/keybindings/keybindings";
+import { workbenchHotkeys } from "../../fork/hotkeys";
 import { keyHintPlatform } from "@oh-my-pi/pi-tui/theme/keys";
 import { formatKeyHint, formatKeyHints } from "./hints";
 
@@ -148,6 +149,7 @@ export function hotkeyGroups(keybindings: KeybindingsManager): HotkeyGroup[] {
 				{ keys: [{ token: "$$" }], action: "Run Python (excluded from context)" },
 			],
 		},
+		workbenchHotkeys(keybindings), // Fork: docs/fork/README.md.
 	];
 }
 

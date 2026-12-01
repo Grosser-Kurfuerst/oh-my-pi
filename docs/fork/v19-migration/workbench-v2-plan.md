@@ -329,7 +329,7 @@ packages/coding-agent/src/fork/
 
 由于本次方案采用“不改上游默认键位 + 复用上游 `tui.screen`”的零冲突策略，阶段 4 验收完成后将协助修改本机配置以保持原有操作习惯：
 
-1. **开启默认全屏启动**：确认/设置本机配置中 `tui.screen: fullscreen`（`omp config set tui.screen fullscreen` 或编辑 `~/.omp/agent/settings.yml`）。
+1. **开启默认全屏启动**：确认/设置本机配置中 `tui.screen: fullscreen`（`omp config set tui.screen fullscreen` 或编辑当前生效的 `~/.omp/agent/config.yml` / `config.yaml`）。
 2. **恢复 `ctrl+up` / `ctrl+down` 跳轮次快捷键**：`v19` 优先读取 `~/.omp/agent/keybindings.yml`（其次 `.yaml`，旧 `.json` 会被自动迁移回写为 `.yml`，见 `packages/coding-agent/src/config/keybindings/config-file.ts`）。阶段 4 完成后将按本机当前生效的键位文件修改：
    ```yaml
    app.transcript.lineUp:
