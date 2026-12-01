@@ -4,7 +4,7 @@ import type { UiNode } from "../../node";
 import type { TranscriptDocument } from "../../term/transcript-document";
 import { padTo } from "../../text/width";
 import type { Theme } from "../../theme/contract";
-import { type FullscreenChromeLayout, sidebarColumns, workbenchLayout } from "./layout";
+import { type FullscreenChromeLayout, SIDEBAR_AUTO_WIDTH, sidebarColumns, workbenchLayout } from "./layout";
 import { nearestTurn, railTargets, renderRail } from "./rail";
 import type { SessionSidebar, SidebarSession } from "./sidebar";
 import { promptRows } from "./turn-index";
@@ -48,7 +48,7 @@ export class WorkbenchChrome<Row extends SidebarSession = SidebarSession> implem
 	#height = 0;
 	#railStart: number | undefined;
 	#left = 0;
-	#open = false;
+	#manual: boolean | undefined;
 	#focused = false;
 	focusKey: () => string;
 
@@ -71,10 +71,10 @@ export class WorkbenchChrome<Row extends SidebarSession = SidebarSession> implem
 	toggleSidebar(width: number): boolean {
 		if (!this.sidebar || !sidebarColumns(width)) return false;
 		if (this.#focused) {
-			this.#open = false;
+			this.#manual = false;
 			this.blurSidebar();
 		} else {
-			this.#open = true;
+			if (!(this.#manual ?? width >= SIDEBAR_AUTO_WIDTH)) this.#manual = true;
 			this.#focused = true;
 			this.sidebar.reveal();
 		}
@@ -87,7 +87,7 @@ export class WorkbenchChrome<Row extends SidebarSession = SidebarSession> implem
 	}
 
 	layout(screenWidth: number): FullscreenChromeLayout {
-		const show = this.sidebar && this.#open;
+		const show = this.sidebar && (this.#manual ?? screenWidth >= SIDEBAR_AUTO_WIDTH);
 		this.#left = show ? sidebarColumns(screenWidth) : 0;
 		if (!this.#left) this.blurSidebar();
 		this.sidebar?.setVisible(this.#left > 0);

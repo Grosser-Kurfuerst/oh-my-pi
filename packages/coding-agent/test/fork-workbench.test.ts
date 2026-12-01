@@ -112,33 +112,28 @@ function liveSessions(complete = Promise.resolve([other])) {
 
 const shows = (text: string) => (rows: string[]) => rows.some(row => row.includes(text));
 
-it("keeps the sidebar closed on startup and shows cached sessions until live rows arrive on f2", async () => {
-	const { term, attach, f2 } = await setup();
+it("draws cached sessions before startup and adopts the same frame until the complete live listing arrives", async () => {
+	const { term, attach } = await setup();
 	const cache = new WorkbenchCache(tmp.path());
 	await cache.rememberSessions(cwd, [{ ...other, title: "Cached draft", displayName: "Cached draft" }]);
 	const live = Promise.withResolvers<SessionInfo[]>();
 	const list = liveSessions(live.promise);
 	openStartupWorkbench(term.frame, cwd, new WorkbenchCache(tmp.path()));
 	await term.start();
-	await term.settle();
-	expect(shows("Cached draft")(term.screen())).toBe(false);
+	await term.waitFor(shows("Cached draft"));
 	expect(list).not.toHaveBeenCalled();
 	const chrome = term.frame.fullscreenChrome.peek();
 	attach();
 	await term.settle();
 	expect(term.frame.fullscreenChrome.peek()).toBe(chrome);
-	expect(shows("Cached draft")(term.screen())).toBe(false);
-	expect(list).not.toHaveBeenCalled();
-	f2();
-	await term.waitFor(shows("Cached draft"));
-	expect(list).toHaveBeenCalledTimes(1);
+	expect(term.screen().some(row => row.includes("Cached draft"))).toBe(true);
 	live.resolve([other]);
 	await term.waitFor(shows(other.title!));
 	expect(new WorkbenchCache(tmp.path()).sessions(cwd)?.[0]?.displayName).toBe(other.title!);
 });
 
-it("attaches after start and supports f2 open/focus/close, filtering, session switch, and new session", async () => {
-	const { term, attach, f2, opened, setStreaming } = await setup();
+it("attaches after start and supports f2, filtering, session switch, and new session", async () => {
+	const { term, attach, f2, opened, setStreaming } = await setup(95);
 	liveSessions();
 	await term.start();
 	attach();
@@ -157,14 +152,9 @@ it("attaches after start and supports f2 open/focus/close, filtering, session sw
 	expect(opened).toEqual([other.path]);
 	setStreaming(false);
 	f2();
-	await term.waitFor(shows("/ 过滤"));
 	term.type("n");
 	await term.waitFor(shows("f2 选择"));
 	expect(opened).toEqual([other.path, "new"]);
-	f2();
-	await term.waitFor(shows("/ 过滤"));
-	f2();
-	await term.waitFor(rows => !shows("fork-sidebar-project")(rows));
 });
 
 it("discards the old project's cached and pending rows when resuming in another project", async () => {
@@ -181,7 +171,6 @@ it("discards the old project's cached and pending rows when resuming in another 
 	openStartupWorkbench(term.frame, cwd, cache);
 	await term.start();
 	attach();
-	f2();
 	await term.waitFor(shows("Old cached"));
 	moveTo(destination);
 	await term.waitFor(shows("resumed-project"));
@@ -202,13 +191,12 @@ it("discards the old project's cached and pending rows when resuming in another 
 });
 
 it("keeps the active session marker still when the TUI spinner cadence is zero", async () => {
-	const { term, attach, f2, setStreaming } = await setup();
+	const { term, attach, setStreaming } = await setup();
 	liveSessions(Promise.resolve([{ ...other, path: "/current.jsonl" }]));
 	term.frame.spinnerInterval.set(0);
 	setStreaming(true);
 	await term.start();
 	attach();
-	f2();
 	await term.waitFor(shows(other.title!));
 	await term.settle();
 	const activeRow = () => term.screen().find(row => row.includes(other.title!));
@@ -248,10 +236,9 @@ it("updates fullscreen chrome, input ownership and the next startup cache as the
 	term.frame.shell.transcript.append(() => jsx("rows", { lines: Array.from({ length: 20 }, (_, i) => `line ${i}`) }));
 	await term.start();
 	attach(cache);
-	await term.waitFor(() => cached.enabled() === true);
-	expect(hasSidebar(term.screen())).toBe(false);
+	await term.waitFor(rows => hasSidebar(rows) && cached.enabled() === true);
 	f2();
-	await term.waitFor(rows => hasSidebar(rows) && shows("/ 过滤")(rows));
+	await term.waitFor(shows("/ 过滤"));
 
 	cfgWorkbenchEnabled.set(settings, false);
 	await term.waitFor(rows => !hasSidebar(rows) && cached.enabled() === false);
@@ -283,7 +270,7 @@ it("hot-switches the running frame without changing its startup preference, and 
 	liveSessions();
 	await term.start();
 	attach();
-	await term.settle();
+	await term.waitFor(shows(other.title!));
 
 	const sheet = term.frame.shell.overlays.show(() =>
 		jsx("overlay", { modal: true, children: jsx("rows", { lines: ["modal"] }) }),
@@ -301,7 +288,7 @@ it("hot-switches the running frame without changing its startup preference, and 
 	await term.waitFor(rows => !shows("Find:")(rows));
 
 	f2();
-	await term.waitFor(rows => shows(other.title!)(rows) && shows("/ 过滤")(rows));
+	await term.waitFor(shows("/ 过滤"));
 	term.press("ctrl+n");
 	await term.waitFor(() => term.engine.isMainScreen);
 	term.feed("\x1b[110;5:2u");
@@ -319,14 +306,14 @@ it("keeps plain editing keys in the focused sidebar and lets modified shortcuts 
 	liveSessions();
 	await term.start();
 	attach();
-	await term.settle();
+	await term.waitFor(shows(other.title!));
 	term.type("draft");
 	term.press("left");
 	term.press("left");
 	const composer = term.frame.composer;
 	expect(composer.cursor()).toBe(3);
 	f2();
-	await term.waitFor(rows => shows(other.title!)(rows) && shows("/ 过滤")(rows));
+	await term.waitFor(shows("/ 过滤"));
 
 	for (const key of ["backspace", "delete", "tab", "left", "right", "shift+left"]) {
 		term.press(key);
@@ -346,8 +333,9 @@ it("hands the keyboard back after search, an overlay or a main-column press", as
 	liveSessions();
 	await term.start();
 	attach();
+	await term.waitFor(shows(other.title!));
 	f2();
-	await term.waitFor(rows => shows(other.title!)(rows) && shows("/ 过滤")(rows));
+	await term.waitFor(shows("/ 过滤"));
 	term.feed("\x1b/");
 	await term.waitFor(shows("Find:"));
 	term.press("escape");

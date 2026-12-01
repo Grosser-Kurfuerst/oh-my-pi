@@ -8,7 +8,9 @@ export interface FullscreenChromeLayout {
 const RAIL_COLS = 2;
 const MIN_MAIN_WITH_RAIL = 20;
 
-/** The sidebar still leaves 40 main columns when expanded. */
+export const SIDEBAR_AUTO_WIDTH = 100;
+
+/** The sidebar still leaves 40 main columns when manually expanded. */
 export function sidebarColumns(width: number): number {
 	const cols = Math.max(24, Math.min(36, Math.floor(width * 0.22))) + 3;
 	return width - cols - RAIL_COLS >= 40 ? cols : 0;
