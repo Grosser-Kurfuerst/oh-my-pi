@@ -137,6 +137,7 @@ export class WorkbenchChrome<Row extends SidebarSession = SidebarSession> implem
 			return true;
 		}
 		if (this.#railStart === undefined || mouse.col < this.#railStart) return false;
+		if (mouse.button === "wheel-up" || mouse.button === "wheel-down") return false;
 		if (
 			!actions.searching &&
 			mouse.action === "press" &&

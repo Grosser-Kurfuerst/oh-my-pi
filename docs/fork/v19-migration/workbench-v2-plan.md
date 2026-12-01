@@ -299,7 +299,7 @@ packages/coding-agent/src/fork/
      - `git branch -f custom migrate/v19.4.0 && git checkout custom`
      - `git push origin custom`（对远端严格 fast-forward，严禁 `--force`）
      - `git branch -d migrate/v19.4.0`
-  7. Push 后在 GitHub 禁用上游新增工作流 `.github/workflows/stale.yml`（`v19.1.1..v19.4.0` 新增），待 CI 发布完成后本机执行 `omp update` 验证。
+  7. 沿用上游新增的 `.github/workflows/stale.yml`。待 CI 发布完成后，本机执行 `omp update` 验证。
 - **实现需求**：`ctrl+n` 热切、设置面板、`/hotkeys`、文档、本机配置与 CI 发布链路全部闭环。
 - **验收条件**：
   - `bun run check` 及全部 fork 测试与关联上游测试通过；

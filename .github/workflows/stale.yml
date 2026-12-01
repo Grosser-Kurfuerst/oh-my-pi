@@ -26,8 +26,6 @@ concurrency:
 
 jobs:
    stale:
-      # Fork: leave issue and PR maintenance to the upstream repository. See docs/fork/README.md.
-      if: github.repository == 'can1357/oh-my-pi'
       name: Mark and close stale issues and PRs
       runs-on: ubuntu-22.04
       steps:

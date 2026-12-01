@@ -99,8 +99,9 @@ PI_BUILD_URL=https://raw.githubusercontent.com/Grosser-Kurfuerst/oh-my-pi/build-
 
 工作台在上游 `tui.screen: fullscreen` 的主列两侧添加会话侧栏和轮次导航条，复用上游对话区、输入框、搜索和选区。
 
-- 右侧导航条标出用户提示词所在轮次，点击刻度附近跳到对应提示词。默认 `alt+pageUp` / `alt+pageDown` 也能跳轮，`alt+/` 搜索全文。
+- 右侧导航条标出用户提示词所在轮次，点击刻度附近跳到对应提示词，在导航条上滚动鼠标也能浏览对话。默认 `alt+pageUp` / `alt+pageDown` 可跳轮，`alt+/` 搜索全文。
 - 左侧显示当前项目的会话，单击或回车切换，`/` 过滤，`n` 新建。回合运行中需在 3 秒内再次确认。100 列以下自动收起，主列宽度允许时可用 `f2` 展开或聚焦，再按一次收起。
+- 侧栏聚焦时，普通编辑键留在侧栏，避免误改主列草稿。带 Ctrl、Alt 或 Super 的组合键仍经原有路径分发。
 - `ctrl+n` 在当前进程内切换全屏和内联，启动模式继续由 `tui.screen` 决定。搜索和弹窗持有键盘时优先处理输入。两项 fork 键位及用户改绑可在 `/hotkeys` 的 Workbench 分组查看。
 - `/settings` 的 Appearance → Display → Workbench 对应 `fork.workbench.enabled`，默认开启。关闭立即撤下两侧栏并恢复上游滚动条，保留当前全屏或内联模式。
 - 预绘制可从缓存画出首帧会话列表。正式会话接管后，会显示实时列表；关闭预绘制时，初始化完成后在现有帧上装配工作台。
@@ -128,7 +129,6 @@ PI_BUILD_URL=https://raw.githubusercontent.com/Grosser-Kurfuerst/oh-my-pi/build-
 | [packages/coding-agent/src/config/keybindings/app-keybindings.ts](../../packages/coding-agent/src/config/keybindings/app-keybindings.ts) · [packages/coding-agent/src/ui/keys/hotkeys.ts](../../packages/coding-agent/src/ui/keys/hotkeys.ts) | 注册工作台键位，向 `/hotkeys` 追加 Workbench 分组 | 低。键位或快捷键参考失效 |
 | [packages/coding-agent/src/config/all-settings.ts](../../packages/coding-agent/src/config/all-settings.ts) | 在 `titleSettings` 后注册工作台设置域 | 低。设置面板与 `omp config list` 找不到开关 |
 | [packages/coding-agent/src/cli/build-service.ts](../../packages/coding-agent/src/cli/build-service.ts) · [packages/coding-agent/test/cli/build-service.test.ts](../../packages/coding-agent/test/cli/build-service.test.ts) | 按产品选择默认构建源，上游用例使用显式地址 | 低。`omp update` 可能更新到上游版本，ABKit 可能请求 fork 索引 |
-| [.github/workflows/stale.yml](../../.github/workflows/stale.yml) | 将上游自动标记和关闭 issue / PR 的 job 限定到上游仓库 | 低。条件丢失时，在启用该工作流的 fork 默认分支可能触发定时操作 |
 | [AGENTS.md](../../AGENTS.md) · [docs/README.md](../README.md) | 增补 fork 开发规则和文档索引 | 低。维护者可能漏查本文记录的触点 |
 
 ## 4. 不冲突但可能悄悄失效的依赖

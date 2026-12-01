@@ -301,6 +301,33 @@ it("hot-switches the running frame without changing its startup preference, and 
 	expect(term.frame.composer.text()).toBe("draft");
 });
 
+it("keeps plain editing keys in the focused sidebar and lets modified shortcuts through", async () => {
+	const { term, attach, f2 } = await setup();
+	liveSessions();
+	await term.start();
+	attach();
+	await term.waitFor(shows(other.title!));
+	term.type("draft");
+	term.press("left");
+	term.press("left");
+	const composer = term.frame.composer;
+	expect(composer.cursor()).toBe(3);
+	f2();
+	await term.waitFor(shows("/ 过滤"));
+
+	for (const key of ["backspace", "delete", "tab", "left", "right", "shift+left"]) {
+		term.press(key);
+		expect(composer.text()).toBe("draft");
+		expect(composer.cursor()).toBe(3);
+	}
+	term.press("ctrl+b");
+	expect(composer.cursor()).toBe(2);
+	term.press("escape");
+	await term.waitFor(shows("f2 选择"));
+	term.type("x");
+	expect(composer.text()).toBe("drxaft");
+});
+
 it("hands the keyboard back after search, an overlay or a main-column press", async () => {
 	const { term, attach, f2 } = await setup();
 	liveSessions();

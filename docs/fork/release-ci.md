@@ -264,7 +264,7 @@ git merge --no-ff -m "chore(fork): merge upstream vX.Y.Z" vX.Y.Z
 
 - 按 [README.md §3](README.md) 处理上游触点的冲突。`build-service.ts` 冲突时**必须保留按产品选择默认源的接入点**：`omp` 走 fork 索引，ABKit 等其他产品走上游。不要把 `DEFAULT_BUILD_URL` 全局改为 fork 地址，否则浏览器引擎下载也会误用 fork 索引。
 - `bun.lock` 冲突时取上游的版本（`git checkout --theirs bun.lock`），再执行 `bun install` 确认没有变化。fork 没有加依赖，正常不会冲突。
-- 检查上游有没有新增工作流文件，有的话 push 之后禁用（见 §3）：
+- 检查上游新增的工作流。依赖上游 runner 的工作流按 §3 禁用，`stale.yml` 沿用上游配置。
   ```bash
   git diff --name-status --diff-filter=A HEAD vX.Y.Z -- .github/workflows/
   ```

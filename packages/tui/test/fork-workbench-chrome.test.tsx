@@ -67,6 +67,20 @@ it("replaces the native scrollbar only while the rail is attached and fits", () 
 	expect(t.screen()).toEqual(native);
 });
 
+it("scrolls the transcript with the wheel over either column of the turn rail", () => {
+	const chrome = withLeftColumn();
+	const t = mount(
+		{ main: <rows lines={Array.from({ length: 25 }, (_, i) => `line ${i}`)} /> },
+		{ fullscreenChrome: () => chrome },
+	);
+	const tail = t.screen();
+	expect(tail.some(row => row.includes("line 24"))).toBe(true);
+	mouse(t, 2, 38, "press", "wheel-up");
+	expect(t.screen().some(row => row.includes("line 24"))).toBe(false);
+	mouse(t, 2, 39, "press", "wheel-down");
+	expect(t.screen()).toEqual(tail);
+});
+
 it("offsets widget hits and the caret once, while a transcript drag can cross either chrome column", () => {
 	const copied: string[] = [];
 	const clicks: string[] = [];
@@ -120,7 +134,7 @@ it.each([false, true])("keeps overlaid rows above chrome hits (modal=%s)", modal
 	expect(left).toEqual(["sidebar"]);
 });
 
-it("reserves the main width for search, keeps side wheels out of search and ignores rail jumps until it closes", () => {
+it("keeps search aligned, scrolls from the rail, and ignores rail clicks and sidebar wheels during search", () => {
 	let left = 0;
 	const chrome = withLeftColumn(() => left++);
 	const t = mount(
@@ -138,8 +152,11 @@ it("reserves the main width for search, keeps side wheels out of search and igno
 	mouse(t, 0, 39);
 	expect(left).toBe(1);
 	expect(t.screen()).toEqual(before);
-	mouse(t, 2, 7, "press", "wheel-up");
-	expect(t.screen()).not.toEqual(before);
+	mouse(t, 2, 39, "press", "wheel-up");
+	expect(t.screen()[0]).toStartWith("left │line 7");
+	expect(t.screen().at(-1)).toMatch(/^left │Find:.*1\/1/);
+	mouse(t, 2, 7, "press", "wheel-down");
+	expect(t.screen()[0]).toStartWith("left │line 10");
 	t.press("escape");
 	expect(t.screen().some(row => row.includes("line 29"))).toBe(true);
 });

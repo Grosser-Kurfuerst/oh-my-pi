@@ -181,9 +181,9 @@ export class SessionSidebar<Row extends SidebarSession> {
 	}
 
 	handleKey(key: KeyEvent, now = Date.now()): boolean {
-		if (key.kind === "release") return false;
+		if (key.kind === "release" || /(?:^|\+)(?:ctrl|alt|super)\+/u.test(key.id)) return false;
 		const query = this.#query;
-		const text = /(?:^|\+)(?:ctrl|alt|super)\+/u.test(key.id) ? undefined : key.text;
+		const text = key.text;
 		if (key.id === "escape") this.events.blur();
 		else if (key.id === "enter") {
 			if (key.kind === "press") {
@@ -197,7 +197,7 @@ export class SessionSidebar<Row extends SidebarSession> {
 			this.#selected = list[Math.min(list.length - 1, Math.max(0, this.#selectedIndex(list) + delta))]?.path;
 			this.reveal();
 		} else if (query !== undefined && key.id === "backspace") this.#setQuery(Array.from(query).slice(0, -1).join(""));
-		else if (text === undefined) return false;
+		else if (text === undefined) return true;
 		else if (query !== undefined) this.#setQuery(query + text);
 		else if (text === "/") this.#setQuery("");
 		else if (text === "n" && key.kind === "press" && this.deps.newSession)

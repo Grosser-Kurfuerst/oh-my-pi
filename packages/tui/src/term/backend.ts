@@ -755,7 +755,7 @@ export class TermBackend {
 			this.requestRender();
 			return false;
 		}
-		// Fork: search owns only the main column. Its bar hit targets are local too.
+		// Fork: keep search bar hits in the main column; the right rail shares its transcript wheel.
 		const chrome = this.#window?.chrome;
 		if (event.type === "mouse" && chrome) {
 			const mouse = event.mouse;
@@ -763,7 +763,8 @@ export class TermBackend {
 			if (row === null || this.#surface.layer() !== this.#hitLayer || this.#pointerCover(row, mouse.col))
 				return false;
 			const col = mouse.col - chrome.left;
-			if (col < 0 || col >= chrome.mainWidth) return false;
+			const wheel = mouse.button === "wheel-up" || mouse.button === "wheel-down";
+			if (col < 0 || (!wheel && col >= chrome.mainWidth)) return false;
 			event = { ...event, mouse: { ...mouse, row, col } };
 		}
 		if (
