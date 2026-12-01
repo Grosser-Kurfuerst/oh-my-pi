@@ -1,0 +1,11 @@
+{
+  "build": {
+    "version": "19.4.1-kf.4"
+  },
+  "file": {
+    "name": "omp-linux-x64",
+    "size": 331909296,
+    "sha256": "3886f394ef8c9e32ec2b75bf8c3988d9b5a0468ff5817e772e4600aa465fff42"
+  },
+  "download": "https://github.com/Grosser-Kurfuerst/oh-my-pi/releases/download/kf-v19.4.1-kf.4-6f688556/omp-linux-x64"
+}
