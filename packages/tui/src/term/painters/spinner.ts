@@ -18,14 +18,18 @@ const SPINNER_STYLES: Readonly<Record<string, readonly string[]>> = {
  * Index of the frame a `count`-frame spinner shows now, at `cx.spinnerInterval`. Still spinners
  * (interval 0) show frame 0 without reading the clock, so they never schedule animation ticks.
  */
-export function spinnerIndex(cx: PaintContext, count: number): number {
+// Fork: the workbench shares spinner cadence and frame selection. See docs/fork/README.md.
+export function spinnerIndex(cx: Pick<PaintContext, "spinnerInterval" | "now">, count: number): number {
 	const interval = cx.spinnerInterval;
 	if (interval <= 0 || count <= 0) return 0;
 	return Math.floor(cx.now() / interval) % count;
 }
 
 /** The spinner frame shown at the current clock (the theme's status frames by default). */
-export function spinnerFrame(cx: PaintContext, style?: TspSpinnerProps["style"]): string {
+export function spinnerFrame(
+	cx: Pick<PaintContext, "theme" | "spinnerInterval" | "now">,
+	style?: TspSpinnerProps["style"],
+): string {
 	const frames = (style && SPINNER_STYLES[style]) || cx.theme.symbols.spinnerFrames;
 	if (frames.length === 0) return "";
 	return frames[spinnerIndex(cx, frames.length)]!;

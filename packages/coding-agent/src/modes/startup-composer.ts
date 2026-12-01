@@ -14,6 +14,7 @@ import { configOverlayPaths, readConfigOverlay } from "../config/config-overlays
 import { initTheme } from "../ui/theme/service";
 import { composerBorderColor } from "./interactive/border-color";
 import { AppFrame } from "./interactive/frame";
+import { openStartupWorkbench } from "../fork/workbench-startup";
 import { type StartupCache, type StartupPreferences, sharedStartupCache } from "./interactive/startup-cache";
 import { predictedStatusLine, type StatusPrediction } from "./interactive/status-prediction";
 import { ownStartupFrame } from "./startup-frame";
@@ -141,6 +142,8 @@ function startFrame(options: PrepaintComposerOptions) {
 		exit(0);
 		return true;
 	});
+	// Fork: the speculative frame can draw cached sessions (docs/fork/README.md).
+	openStartupWorkbench(frame, cwd);
 	const started = frame.start({
 		clearHistory: true,
 		resizeScrollback: preferences.resizeScrollback,

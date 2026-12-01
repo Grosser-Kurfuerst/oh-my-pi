@@ -2,9 +2,11 @@
 
 本目录记录这个 fork（`Grosser-Kurfuerst/oh-my-pi`，`custom` 分支）对上游 omp 的改造。`custom` 通过合并上游稳定版 tag 同步，具体基线以最近一次 `chore(fork): merge upstream vX.Y.Z` 提交为准。
 
-> v19 迁移分支已合并 `v19.4.0`，并完成全屏 chrome 和轮次导航条。应用侧正式挂载在下一阶段完成。旧工作台与触点见下文，v2 的迁移步骤见 [workbench-v2-plan.md](v19-migration/workbench-v2-plan.md)。
+> v19 迁移分支已合并 `v19.4.0`，并接入轮次导航条、会话侧栏和 `f2`。设置面板和全屏切换在下一阶段接入。旧工作台与触点见下文，v2 的迁移步骤见 [workbench-v2-plan.md](v19-migration/workbench-v2-plan.md)。
 
 v2 新触点位于 `packages/tui/src/term/backend.ts` 的全屏合成、搜索和鼠标分发，以及 `HostOptions → ShellStartOptions → AppFrame` 的响应式参数透传。后端改动最容易与上游冲突，丢失时会影响栏宽、光标和鼠标命中。导航条依赖 `TranscriptDocument.entry` 的累计行号、分隔行数及上游的真实提示词标记。`testing/terminal.ts` 顺带透传这两个测试参数，以覆盖真实后端。
+
+侧栏由 `startup-composer.ts` 在预绘制时从缓存挂载，`main.ts` 在 setup wizard 后接管或直接安装。`interactive-mode.ts` 提供帧和退出清理入口，`app-keybindings.ts` 注册 `f2`。启动与设置重构可能丢掉挂载，输入顺序改变可能影响侧栏与搜索、弹窗的键盘归属。侧栏读取 `SessionManager.listForPicker().complete`，采用上游会话选择器的 worktree scope 和 `SessionSearch`，切换目录时重新加载。上游 `term/painters/spinner.ts` 放宽公共帧选择函数的上下文类型，使侧栏也能复用终端的旋转间隔和时钟。上游若改变动画配置或时钟接线，需复查侧栏静态与动态标记。
 
 | 文档 | 内容 |
 |---|---|

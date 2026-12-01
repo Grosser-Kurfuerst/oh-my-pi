@@ -5,4 +5,5 @@
 export * from "./chrome";
 export * from "./layout";
 export * from "./rail";
+export * from "./sidebar";
 export * from "./turn-index";

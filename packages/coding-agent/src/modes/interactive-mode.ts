@@ -716,6 +716,13 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	/** Shell, composer, welcome card and dock models (adopted from the CLI's prepaint when it built one). */
 	readonly #frame: AppFrame;
+	// Fork: workbench mount and teardown use the same frame as prepaint (docs/fork/README.md).
+	get frame(): AppFrame {
+		return this.#frame;
+	}
+	onStop(cleanup: () => void): void {
+		this.#eventBusUnsubscribers.push(cleanup);
+	}
 	get shell(): Shell {
 		return this.#frame.shell;
 	}

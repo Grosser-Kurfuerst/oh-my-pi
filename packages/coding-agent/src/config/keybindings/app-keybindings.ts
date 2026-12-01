@@ -1,5 +1,6 @@
 import { type KeybindingDefinitions, TUI_KEYBINDINGS } from "./tui-keybindings";
 import { type KeyId } from "./key-id";
+import { FORK_KEYBINDINGS } from "../../fork/keybindings";
 
 /**
  * Application-level keybindings (coding agent specific).
@@ -91,6 +92,7 @@ export function getDefaultPasteImageKeys(platform: NodeJS.Platform = process.pla
  */
 export const KEYBINDINGS = {
 	...TUI_KEYBINDINGS,
+	...FORK_KEYBINDINGS, // Fork: docs/fork/README.md.
 	"app.interrupt": {
 		defaultKeys: "escape",
 		description: "Interrupt current operation",

@@ -66,6 +66,7 @@ import {
 	type PointerHover,
 	releasePaintCache,
 } from "./paint";
+import { spinnerFrame } from "./painters/spinner";
 import { plainTranscriptText } from "./transcript-cells";
 import {
 	type TranscriptDocument,
@@ -718,6 +719,7 @@ export class TermBackend {
 		if (!this.#running || !this.#window || !this.#searchable()) return false;
 		if (!this.#search) {
 			this.#pointer?.reset();
+			this.#window.chrome?.view.blurSidebar?.(); // Fork: search takes the keyboard (docs/fork/README.md).
 			this.#search = new TranscriptSearch(this.#anchor, this.#surface.focused(), this.#env, field =>
 				this.#widgetContext([field]),
 			);
@@ -1719,6 +1721,12 @@ export class TermBackend {
 				isPrompt: this.#options.isPrompt,
 				theme: this.#options.theme(),
 				now: this.#options.clock?.() ?? Date.now(),
+				spinner: () =>
+					spinnerFrame({
+						theme: this.#env.theme(),
+						spinnerInterval: this.#env.spinnerInterval(),
+						now: () => this.#env.clock(),
+					}),
 			}),
 			cursor: cursor && { row: cursor.row, col: cursor.col + left },
 		};
@@ -1806,6 +1814,16 @@ export class TermBackend {
 		const mainMouse = chrome?.left ? { ...mouse, col: mouse.col - chrome.left } : mouse;
 		if (pointer?.capture(mainMouse, viewportRow)) return;
 		const cover = pointer && this.#pointerCover(viewportRow, mouse.col);
+		// Fork: even a main widget that consumes the press takes the keyboard.
+		if (
+			chrome &&
+			!cover &&
+			mouse.action === "press" &&
+			mouse.button === "left" &&
+			mouse.col >= chrome.left &&
+			mouse.col < chrome.left + chrome.mainWidth
+		)
+			chrome.view.blurSidebar?.();
 		const firstHit = cover ? cover.firstHit : 0;
 		this.#trackHover(viewportRow, mouse.col, firstHit);
 		for (let i = this.#hits.length - 1; i >= firstHit; i--) {

@@ -103,6 +103,7 @@ import {
 	stopPendingStartupComposer,
 	takeStartupComposerLease,
 } from "./modes/startup-frame";
+import { installWorkbench } from "./fork/workbench";
 import type { SubmittedUserInput } from "./modes/types";
 import { createWarpEventBridgeExtension } from "./modes/warp-events";
 import { AgentLifecycleManager, type PersistedSubagentReviverFactory } from "./registry/agent-lifecycle";
@@ -763,6 +764,8 @@ async function runInteractiveMode(
 
 		if (setupWizard && playStartupSplash) await setupWizard.runStartupSplash(mode);
 		if (setupWizard && setupScenes.length > 0) await setupWizard.runSetupWizard(mode, setupScenes);
+		// Fork: finish workbench attachment on the initialized interactive frame (docs/fork/README.md).
+		mode.onStop(installWorkbench(mode));
 
 		const checkedVersionPromise = versionCheckPromise.catch(() => undefined);
 		await logger.time("InteractiveMode.renderInitialMessages", () =>
