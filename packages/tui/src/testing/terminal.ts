@@ -37,6 +37,9 @@ export interface TestTerminalOptions {
 	readonly intercept?: TermBackendOptions["intercept"];
 	readonly textSizing?: TermBackendOptions["textSizing"];
 	readonly screen?: TermBackendOptions["screen"];
+	// Fork: drive the production chrome routing in terminal tests (docs/fork/README.md).
+	readonly fullscreenChrome?: TermBackendOptions["fullscreenChrome"];
+	readonly isPrompt?: TermBackendOptions["isPrompt"];
 	readonly copySelection?: TermBackendOptions["copySelection"];
 	readonly copyOnSelect?: TermBackendOptions["copyOnSelect"];
 	readonly wheelLines?: TermBackendOptions["wheelLines"];
@@ -183,6 +186,8 @@ export function createTestTerminal(template: () => SurfaceTemplate, options: Tes
 		...(options.intercept ? { intercept: options.intercept } : {}),
 		...(options.textSizing ? { textSizing: options.textSizing } : {}),
 		...(options.screen ? { screen: options.screen } : {}),
+		...(options.fullscreenChrome ? { fullscreenChrome: options.fullscreenChrome } : {}),
+		...(options.isPrompt ? { isPrompt: options.isPrompt } : {}),
 		...(options.copySelection ? { copySelection: options.copySelection } : {}),
 		...(options.copyOnSelect ? { copyOnSelect: options.copyOnSelect } : {}),
 		...(options.wheelLines ? { wheelLines: options.wheelLines } : {}),

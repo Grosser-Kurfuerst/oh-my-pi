@@ -59,6 +59,7 @@ import { Transcript } from "./transcript";
 export interface ShellStartOptions extends Pick<
 	HostOptions,
 	| "screen"
+	| "fullscreenChrome" // Fork: docs/fork/README.md.
 	| "copyOnSelect"
 	| "wheelLines"
 	| "scrollbar"
@@ -204,6 +205,7 @@ export class Shell {
 			...(options.spinnerInterval !== undefined ? { spinnerInterval: options.spinnerInterval } : {}),
 			...(options.reduceMotion ? { reduceMotion: options.reduceMotion } : {}),
 			...(options.screen ? { screen: options.screen } : {}),
+			...(options.fullscreenChrome ? { fullscreenChrome: options.fullscreenChrome } : {}), // Fork: docs/fork/README.md.
 			copySelection: text =>
 				void copyToClipboard(text, { terminalOnly: !isClipboardTerminalLocal(), passthrough: true }),
 			isPrompt: node => this.transcript.blockOf(node)?.prompt === true,

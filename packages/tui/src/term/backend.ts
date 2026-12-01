@@ -38,6 +38,7 @@ import { KITTY_PLACEHOLDER } from "../driver/images/kitty";
 import { clipViewportImages, maskOverlayImages } from "../driver/images/viewport";
 import { bubbleEvent, bubbleKey, bubblePaste, keypathOf, pathTo } from "../dispatch";
 import type { KeyEvent } from "../events";
+import type { FullscreenChrome } from "../fork/workbench/chrome";
 import type { ScrollRequest, UiNode } from "../node";
 import {
 	type Accessor,
@@ -118,6 +119,8 @@ interface SessionWindow {
 	readonly width: number;
 	/** The wheel scrolls it: no modal sheet owns the pointer. */
 	readonly wheel: boolean;
+	// Fork: screen geometry from the frame the user is interacting with (docs/fork/README.md).
+	readonly chrome?: { readonly view: FullscreenChrome; readonly left: number; readonly mainWidth: number };
 }
 
 /** Options for replaying terminal scrollback from the current transcript. */
@@ -168,6 +171,8 @@ export interface TermBackendOptions {
 	readonly images?: PaintImages;
 	/** Where the session draws (may change at runtime: frames follow it). Default `inline`. */
 	readonly screen?: Accessor<ScreenMode>;
+	// Fork: optional fullscreen columns (docs/fork/README.md).
+	readonly fullscreenChrome?: Accessor<FullscreenChrome | undefined>;
 	/** Copy plain transcript text through the host's clipboard service. */
 	readonly copySelection?: (text: string) => void;
 	/** Copy non-empty fullscreen selections on release (default true). */
@@ -747,6 +752,17 @@ export class TermBackend {
 			this.#closeSearch();
 			this.requestRender();
 			return false;
+		}
+		// Fork: search owns only the main column. Its bar hit targets are local too.
+		const chrome = this.#window?.chrome;
+		if (event.type === "mouse" && chrome) {
+			const mouse = event.mouse;
+			const row = this.#driver.viewportRow ? this.#driver.viewportRow(mouse.row) : mouse.row;
+			if (row === null || this.#surface.layer() !== this.#hitLayer || this.#pointerCover(row, mouse.col))
+				return false;
+			const col = mouse.col - chrome.left;
+			if (col < 0 || col >= chrome.mainWidth) return false;
+			event = { ...event, mouse: { ...mouse, row, col } };
 		}
 		if (
 			event.type === "mouse" &&
@@ -1557,11 +1573,17 @@ export class TermBackend {
 		hits: { hit: Hit; top: number; left: number }[],
 		wheel: boolean,
 	): { rows: string[]; cursor: Cell | null } {
+		// Fork: reserve chrome columns before upstream layout (docs/fork/README.md).
+		const chrome = this.#options.fullscreenChrome?.();
+		const layout = chrome?.layout(screenWidth, height);
+		const left = layout?.leftCols ?? 0;
+		const right = layout?.rightCols ?? 0;
+		const mainWidth = screenWidth - left - right;
 		let cursor: Cell | null = null;
 		const search = this.#search;
 		const dock: Placed[] = [];
 		let dockRows = search ? 1 : 0;
-		for (const block of search ? [] : this.#paintDock(screenWidth, height)) {
+		for (const block of search ? [] : this.#paintDock(mainWidth, height)) {
 			// Inline dock painters include breathing room between the ledger and controls.
 			// On the fixed screen give leading, purely decorative blank rows back to the transcript.
 			let skip = 0;
@@ -1578,8 +1600,8 @@ export class TermBackend {
 		}
 		const room = Math.max(0, height - dockRows);
 		const main = this.#surface.main();
-		const lane = screenWidth > 1 && (this.#options.scrollbar?.() ?? true);
-		const width = lane ? screenWidth - 1 : screenWidth;
+		const lane = right === 0 && mainWidth > 1 && (this.#options.scrollbar?.() ?? true);
+		const width = lane ? mainWidth - 1 : mainWidth;
 		const doc = this.#document(width);
 		const size = (i: number): number => doc.entry(main[i]!)?.size ?? 0;
 
@@ -1644,6 +1666,7 @@ export class TermBackend {
 			rows: room,
 			width,
 			wheel,
+			...(chrome && (left || right) ? { chrome: { view: chrome, left, mainWidth } } : {}),
 		};
 
 		this.#sessionPointer().update(
@@ -1660,9 +1683,9 @@ export class TermBackend {
 		);
 		const rows = window;
 		if (search) {
-			const bar = search.bar(this.#driver.columns, room);
+			const bar = search.bar(mainWidth, room);
 			rows.push(bar.text);
-			return { rows, cursor: { row: room, col: bar.col } };
+			cursor = { row: room, col: bar.col };
 		}
 		const dockTop = rows.length;
 		for (const placed of dock) {
@@ -1680,7 +1703,25 @@ export class TermBackend {
 			if (cursor) cursor = cursor.row >= over ? { row: cursor.row - over, col: cursor.col } : null;
 			for (const entry of hits) entry.top -= over;
 		}
-		return { rows, cursor };
+		// Fork: move only session hits/cursor. Layers are placed later in screen coordinates.
+		if (!chrome || !layout || (!left && !right)) return { rows, cursor };
+		for (const entry of hits) entry.left += left;
+		return {
+			rows: chrome.compose(rows, {
+				layout,
+				screenWidth,
+				screenHeight: height,
+				mainWidth,
+				transcriptRows: Math.max(0, room - Math.max(0, over)),
+				main,
+				doc,
+				top: offset,
+				isPrompt: this.#options.isPrompt,
+				theme: this.#options.theme(),
+				now: this.#options.clock?.() ?? Date.now(),
+			}),
+			cursor: cursor && { row: cursor.row, col: cursor.col + left },
+		};
 	}
 
 	#regions(): UiNode[] {
@@ -1760,13 +1801,11 @@ export class TermBackend {
 		}
 		const pointer =
 			this.#window?.wheel && (!this.#hitLayer?.length || this.#searchable()) ? this.#pointer : undefined;
-		if (pointer?.capture(mouse, viewportRow)) return;
-		const cover =
-			pointer &&
-			this.#pointerCovers.findLast(
-				rect =>
-					viewportRow >= rect.top && viewportRow < rect.bottom && mouse.col >= rect.left && mouse.col < rect.right,
-			);
+		// Fork: only TranscriptPointer reads main-column coordinates (docs/fork/README.md).
+		const chrome = this.#window?.chrome;
+		const mainMouse = chrome?.left ? { ...mouse, col: mouse.col - chrome.left } : mouse;
+		if (pointer?.capture(mainMouse, viewportRow)) return;
+		const cover = pointer && this.#pointerCover(viewportRow, mouse.col);
 		const firstHit = cover ? cover.firstHit : 0;
 		this.#trackHover(viewportRow, mouse.col, firstHit);
 		for (let i = this.#hits.length - 1; i >= firstHit; i--) {
@@ -1792,9 +1831,27 @@ export class TermBackend {
 				return;
 			}
 		}
+		if (
+			chrome &&
+			this.#window?.wheel &&
+			!cover &&
+			chrome.view.handleMouse(mouse, viewportRow, {
+				scrollToRow: row => this.#seek(row),
+				requestRender: () => this.requestRender(),
+				searching: this.#search !== undefined,
+			})
+		)
+			return;
 		if (pointer && !cover) {
-			pointer.input(mouse, viewportRow);
+			pointer.input(mainMouse, viewportRow);
 		}
+	}
+
+	// Fork: search and regular mouse routing share the screen-space overlay test (docs/fork/README.md).
+	#pointerCover(row: number, col: number) {
+		return this.#pointerCovers.findLast(
+			rect => row >= rect.top && row < rect.bottom && col >= rect.left && col < rect.right,
+		);
 	}
 
 	/** Point the hover state at the topmost hit under the pointer (painters band it via `cx.hovered`). */

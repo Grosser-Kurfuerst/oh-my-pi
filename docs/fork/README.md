@@ -2,7 +2,9 @@
 
 本目录记录这个 fork（`Grosser-Kurfuerst/oh-my-pi`，`custom` 分支）对上游 omp 的改造。`custom` 通过合并上游稳定版 tag 同步，具体基线以最近一次 `chore(fork): merge upstream vX.Y.Z` 提交为准。
 
-> v19 迁移分支已合并 `v19.4.0`，暂时使用上游原生全屏。旧工作台与触点见下文，v2 的迁移步骤见 [workbench-v2-plan.md](v19-migration/workbench-v2-plan.md)。
+> v19 迁移分支已合并 `v19.4.0`，并完成全屏 chrome 和轮次导航条。应用侧正式挂载在下一阶段完成。旧工作台与触点见下文，v2 的迁移步骤见 [workbench-v2-plan.md](v19-migration/workbench-v2-plan.md)。
+
+v2 新触点位于 `packages/tui/src/term/backend.ts` 的全屏合成、搜索和鼠标分发，以及 `HostOptions → ShellStartOptions → AppFrame` 的响应式参数透传。后端改动最容易与上游冲突，丢失时会影响栏宽、光标和鼠标命中。导航条依赖 `TranscriptDocument.entry` 的累计行号、分隔行数及上游的真实提示词标记。`testing/terminal.ts` 顺带透传这两个测试参数，以覆盖真实后端。
 
 | 文档 | 内容 |
 |---|---|

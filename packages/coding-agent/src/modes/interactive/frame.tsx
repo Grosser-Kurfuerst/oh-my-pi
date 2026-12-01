@@ -20,6 +20,7 @@ import {
 	type UiNode,
 } from "@oh-my-pi/pi-tui";
 import type { ResizeScrollback, TerminalDriverOptions } from "@oh-my-pi/pi-tui/driver/index";
+import type { FullscreenChrome } from "@oh-my-pi/pi-tui/fork/workbench/chrome";
 import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
 import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@oh-my-pi/pi-tui/term/backend";
 import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
@@ -155,6 +156,8 @@ export class AppFrame {
 	readonly textSizing: Signal<boolean> = signal(false);
 	/** `tui.screen`: where the terminal renderer draws the session. */
 	readonly screen: Signal<ScreenMode> = signal<ScreenMode>("inline");
+	// Fork: the active chrome can change after the host starts (docs/fork/README.md).
+	readonly fullscreenChrome = signal<FullscreenChrome | undefined>(undefined);
 	readonly copyOnSelect: Signal<boolean> = signal(true);
 	readonly wheelLines: Signal<number> = signal(0);
 	readonly scrollbar: Signal<boolean> = signal(true);
@@ -253,6 +256,7 @@ export class AppFrame {
 			hyperlinks: this.hyperlinks,
 			textSizing: this.textSizing,
 			screen: this.screen,
+			fullscreenChrome: this.fullscreenChrome,
 			copyOnSelect: this.copyOnSelect,
 			wheelLines: this.wheelLines,
 			scrollbar: this.scrollbar,

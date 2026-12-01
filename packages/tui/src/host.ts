@@ -46,6 +46,7 @@ import { type Accessor, type Reactive, signal } from "./reactive";
 export interface HostOptions extends Pick<
 	TermBackendOptions,
 	| "screen"
+	| "fullscreenChrome" // Fork: docs/fork/README.md.
 	| "isPrompt"
 	| "copySelection"
 	| "copyOnSelect"
@@ -448,6 +449,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 			...(options.spinnerInterval === undefined ? {} : { spinnerInterval: options.spinnerInterval }),
 			...(options.reduceMotion ? { reduceMotion: options.reduceMotion } : {}),
 			...(options.screen ? { screen: options.screen } : {}),
+			...(options.fullscreenChrome ? { fullscreenChrome: options.fullscreenChrome } : {}), // Fork: docs/fork/README.md.
 			...(options.isPrompt ? { isPrompt: options.isPrompt } : {}),
 			...(options.copySelection ? { copySelection: options.copySelection } : {}),
 			...(options.copyOnSelect ? { copyOnSelect: options.copyOnSelect } : {}),
