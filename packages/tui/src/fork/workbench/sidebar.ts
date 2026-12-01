@@ -100,6 +100,7 @@ export class SessionSidebar<Row extends SidebarSession> {
 		this.#paths.clear();
 		this.#failed = false;
 		this.blur();
+		this.events.blur();
 		this.#selected = undefined;
 		this.#top = 0;
 		this.#dirty = true;

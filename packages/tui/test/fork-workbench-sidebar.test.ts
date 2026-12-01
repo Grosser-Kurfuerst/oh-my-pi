@@ -92,9 +92,10 @@ it("queues one refresh for a visible sidebar and skips scanning while hidden", a
 		{ requestRender: () => renders++, blur() {} },
 	);
 	const chrome = new WorkbenchChrome(sidebar);
-	chrome.layout(90);
+	chrome.layout(120);
 	sidebar.refresh();
 	expect(calls).toEqual([]);
+	expect(chrome.toggleSidebar(120)).toBe(true);
 	chrome.layout(120);
 	sidebar.refresh();
 	sidebar.refresh();
@@ -103,7 +104,8 @@ it("queues one refresh for a visible sidebar and skips scanning while hidden", a
 	await Bun.sleep(0);
 	expect(calls).toEqual([0, 1]);
 	expect(renders).toBe(1);
-	chrome.layout(90);
+	expect(chrome.toggleSidebar(120)).toBe(true);
+	expect(chrome.layout(120).leftCols).toBe(0);
 	sidebar.refresh();
 	expect(calls).toEqual([0, 1]);
 	expect(chrome.toggleSidebar(90)).toBe(true);
