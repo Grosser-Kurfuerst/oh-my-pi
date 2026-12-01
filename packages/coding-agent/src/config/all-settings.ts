@@ -43,7 +43,6 @@ import * as commandsSettings from "../commands/settings";
 import * as streamSettings from "../stream/settings";
 import * as commitSettings from "../commit/settings";
 import * as cliGcSettings from "../cli/gc-settings";
-import * as forkWorkbenchSettings from "../fork/workbench-settings";
 import * as telemetrySettings from "../telemetry-settings";
 import * as spotlightSettings from "../spotlight/settings";
 import * as auxiliaryModelPolicy from "./auxiliary-model-policy";
@@ -71,8 +70,6 @@ const DOMAINS: readonly Readonly<Record<string, unknown>>[] = [
 	planModeSettings,
 	goalsSettings,
 	titleSettings,
-	// Fork: workbench settings (docs/fork/README.md).
-	forkWorkbenchSettings,
 	extensibilitySettings,
 	webSettings,
 	toolsBrowserSettings,
