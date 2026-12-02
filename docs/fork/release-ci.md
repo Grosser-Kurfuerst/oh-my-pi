@@ -37,7 +37,7 @@ can1357/oh-my-pi ──(定时拉取 v* 稳定版 tag)──▶ Grosser-Kurfuers
 |---|---|
 | Merge latest upstream release | 拉取上游 `v*` tag，取最新的稳定版。`custom` 已包含它就跳过；npm 上还没有这个版本的 `pi-natives-linux-x64` 也跳过（输出 `::notice::`，照常构建当前的 `custom`）；否则 `git merge --no-ff`，提交信息为 `chore(fork): merge upstream vX.Y.Z`，再普通 push 回 `custom`。冲突时撤销合并，并以 `::error::` 失败 |
 | Resolve build id | 按 §2.1 算出 fork 版本号，release tag 为 `kf-v<fork 版本>-<commit 前 8 位>`。这个 tag 已有 Release 时，后续步骤全部跳过 |
-| 安装依赖、native 插件 | `bun install --frozen-lockfile`；按**上游版本号**从 npm 下载 `@oh-my-pi/pi-natives-linux-x64`，把 `baseline`、`modern` 两个 `.node` 放进 `packages/natives/native/` |
+| 安装依赖、native 插件 | `bun install --frozen-lockfile`；按**上游版本号**从 npm 下载 `@oh-my-pi/pi-natives-linux-x64`，把包内的 `pi_natives.*.node` 放进 `packages/natives/native/` |
 | Stamp fork version | 只在构建机上把 `packages/utils/package.json` 的 `version` 改成 fork 版本号，不提交 |
 | Build binary | `RELEASE_TARGETS=linux-x64 bun run ci:release:build-binaries`，和上游 release 构建用同一个命令；产物的 `--version` 必须等于 `omp/<fork 版本>`，否则失败 |
 | Publish GitHub release | 上传 `omp-linux-x64`，tag 指向本次构建的 commit，标记为 latest |
@@ -227,7 +227,7 @@ bun install
 从源码运行或测试需要 `packages/natives/native/` 下的 `.node` 插件，而且版本必须等于 `packages/natives/package.json` 的版本，否则报 `... is the @oh-my-pi/pi-natives@<旧版本> addon, not @<新版本>`。不用自己编译 Rust，和 CI 一样从 npm 下载（新环境初始化时、以及每次合并上游后都要做一次）：
 
 ```bash
-v=$(jq -r .version packages/natives/package.json) && d=$(mktemp -d) && curl -fsSL "https://registry.npmjs.org/@oh-my-pi/pi-natives-linux-x64/-/pi-natives-linux-x64-$v.tgz" | tar -xz -C "$d" && cp "$d"/package/pi_natives.linux-x64-{baseline,modern}.node packages/natives/native/
+v=$(jq -r .version packages/natives/package.json) && d=$(mktemp -d) && curl -fsSL "https://registry.npmjs.org/@oh-my-pi/pi-natives-linux-x64/-/pi-natives-linux-x64-$v.tgz" | tar -xz -C "$d" && rm -f packages/natives/native/pi_natives.*.node && cp "$d"/package/pi_natives.*.node packages/natives/native/
 ```
 
 这些文件被 gitignore 忽略，不会提交。

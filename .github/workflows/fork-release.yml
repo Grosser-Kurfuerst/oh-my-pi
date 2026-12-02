@@ -125,7 +125,7 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 3 "${NATIVES_TARBALL}-${BASE_VERSION}.tgz" \
             | tar -xz -C "$RUNNER_TEMP"
-          cp "$RUNNER_TEMP"/package/pi_natives.linux-x64-{baseline,modern}.node packages/natives/native/
+          cp "$RUNNER_TEMP"/package/pi_natives.*.node packages/natives/native/
 
       # omp 的 VERSION 只来自 packages/utils/package.json。只在构建机上改，不提交：
       # 提交的话每次合并上游都会在 version 行冲突。放在 bun install 之后，避免 --frozen-lockfile 失败。
